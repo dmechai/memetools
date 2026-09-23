@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Meme Clipboard → GMGN",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "在你主动开启监听后识别剪贴板中的代币合约地址，并定位到 GMGN。",
   "permissions": ["storage", "tabs", "windows", "notifications", "offscreen", "clipboardRead"],
-  "host_permissions": ["https://meme.dmechai.com/*", "https://gmgn.ai/*", "https://www.gmgn.ai/*"],
+  "host_permissions": ["<all_urls>", "https://meme.dmechai.com/*", "https://gmgn.ai/*", "https://www.gmgn.ai/*"],
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_start" }],
   "background": { "service_worker": "background.js", "type": "module" },
   "icons": { "128": "icon.svg" },
   "action": { "default_title": "Meme Clipboard → GMGN", "default_popup": "popup.html", "default_icon": { "128": "icon.svg" } }

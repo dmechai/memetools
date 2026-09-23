@@ -14,6 +14,7 @@ function render(state) {
   $('#toggle-help').textContent = state.enabled ? '复制合约地址后会自动定位 GMGN' : '点击后允许插件读取你复制的内容';
   $('#state-dot').classList.toggle('on', Boolean(state.enabled));
   $('#last-opened').textContent = state.lastOpened || '尚无记录';
+  $('#status').textContent = state.lastError || '';
 }
 async function init() { render(await send({ type: 'get-state' })); }
 
@@ -25,7 +26,7 @@ $('#bind').addEventListener('click', async () => {
     const response = await fetch('https://meme.dmechai.com/api/extension/activate', { method: 'POST', headers: { 'X-Meme-Collector-Code': code } });
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || '绑定失败');
-    await chrome.storage.local.set({ collectorToken: result.session_token, collectorLabel: result.label, enabled: false, chainMode: 'auto', reuseTab: true, notifications: true });
+    await chrome.storage.local.set({ collectorToken: result.session_token, collectorLabel: result.label, enabled: false, chainMode: 'auto', reuseTab: true, notifications: true, lastError: '' });
     render(await send({ type: 'get-state' }));
   } catch (error) { $('#bind-error').textContent = error.message; } finally { $('#bind').disabled = false; }
 });

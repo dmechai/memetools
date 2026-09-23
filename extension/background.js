@@ -1,5 +1,5 @@
 const API_BASE = 'https://meme.dmechai.com';
-const DEFAULTS = { enabled: false, chainMode: 'auto', reuseTab: true, notifications: true, lastClipboard: '', lastOpened: '' };
+const DEFAULTS = { enabled: false, chainMode: 'auto', reuseTab: true, notifications: true, lastClipboard: '', lastOpened: '', lastError: '' };
 
 chrome.runtime.onInstalled.addListener(() => chrome.storage.local.set(DEFAULTS));
 chrome.runtime.onStartup.addListener(async () => {
@@ -67,9 +67,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === 'get-state') return sendResponse(await state());
     if (message.type === 'set-listening') return sendResponse(await setListening(Boolean(message.enabled)));
     if (message.type === 'clipboard-text') {
-      const current = await state(); const result = parseClipboard(message.text, current.chainMode);
+      const current = await state();
+      const { collectorToken } = await chrome.storage.local.get('collectorToken');
+      if (!current.enabled || !collectorToken) return sendResponse({ matched: false, ignored: true });
+      const result = parseClipboard(message.text, current.chainMode);
       if (!result || result.address === current.lastClipboard) return sendResponse({ matched: false });
       return sendResponse({ matched: true, ...(await openGmgn(result)) });
+    }
+    if (message.type === 'clipboard-error') {
+      await chrome.storage.local.set({ lastError: `剪贴板权限未生效：${String(message.message || '请使用网页复制事件')}` });
+      await postEvent('permission_error');
+      return sendResponse({ recorded: true });
     }
     if (message.type === 'set-chain') { await chrome.storage.local.set({ chainMode: normalizeChain(message.chain) }); return sendResponse({ chainMode: normalizeChain(message.chain) }); }
     if (message.type === 'set-setting' && ['reuseTab', 'notifications'].includes(message.key)) { await chrome.storage.local.set({ [message.key]: Boolean(message.value) }); return sendResponse({ [message.key]: Boolean(message.value) }); }
