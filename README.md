@@ -2,6 +2,8 @@
 
 `meme.dmechai.com` 是 DMech AI 的 Meme 工具后台。当前包含第一个脚本：一个 Chrome/Edge Manifest V3 浏览器插件，在用户明确开启监听后识别复制的 CA，并在 GMGN 的对应代币页中复用已有页面或打开新窗口。
 
+后台首页提供“下载浏览器插件”按钮，会动态生成不含数据库和运行数据的 `meme-clipboard-extension.zip`。插件弹窗内可调整默认链、是否复用已有 GMGN 页面、桌面通知和监听状态。
+
 ## 运行
 
 ```bash

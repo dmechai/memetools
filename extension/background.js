@@ -1,5 +1,5 @@
 const API_BASE = 'https://meme.dmechai.com';
-const DEFAULTS = { enabled: false, chainMode: 'bsc', lastClipboard: '', lastOpened: '' };
+const DEFAULTS = { enabled: false, chainMode: 'auto', reuseTab: true, notifications: true, lastClipboard: '', lastOpened: '' };
 
 chrome.runtime.onInstalled.addListener(() => chrome.storage.local.set(DEFAULTS));
 chrome.runtime.onStartup.addListener(async () => {
@@ -41,19 +41,23 @@ function parseClipboard(text, chainMode) {
   const lower = normalized.toLowerCase();
   const hinted = lower.includes('solana') || /\bsol\b/.test(lower) ? 'sol' : lower.includes('binance') || /\bbsc\b/.test(lower) ? 'bsc' : lower.includes('base') ? 'base' : lower.includes('robinhood') || /\brhood\b/.test(lower) ? 'robinhood' : null;
   if (sol && !evm) return { chain: 'sol', address: sol[0] };
-  if (evm) return { chain: normalizeChain(hinted || chainMode || 'bsc'), address: evm[0] };
+  if (evm) return { chain: normalizeChain(hinted || (chainMode === 'auto' ? 'bsc' : chainMode) || 'bsc'), address: evm[0] };
   return null;
 }
-function normalizeChain(chain) { return ['sol', 'bsc', 'base', 'robinhood'].includes(String(chain).toLowerCase()) ? String(chain).toLowerCase() : 'bsc'; }
+function normalizeChain(chain) { return ['auto', 'sol', 'bsc', 'base', 'robinhood'].includes(String(chain).toLowerCase()) ? String(chain).toLowerCase() : 'auto'; }
 function gmgnUrl(result) { return `https://gmgn.ai/${normalizeChain(result.chain)}/token/${encodeURIComponent(result.address)}`; }
 
 async function openGmgn(result) {
   const url = gmgnUrl(result);
-  const tabs = await chrome.tabs.query({ url: ['https://gmgn.ai/*', 'https://www.gmgn.ai/*'] });
+  const current = await state();
+  const tabs = current.reuseTab ? await chrome.tabs.query({ url: ['https://gmgn.ai/*', 'https://www.gmgn.ai/*'] }) : [];
   const target = tabs.find(tab => tab.active) || tabs.find(tab => tab.windowId);
   if (target?.id) await chrome.tabs.update(target.id, { url, active: true });
   else await chrome.windows.create({ url, focused: true, type: 'normal' });
   await chrome.storage.local.set({ lastClipboard: result.address, lastOpened: url });
+  if (current.notifications && chrome.notifications) {
+    chrome.notifications.create(`meme-${Date.now()}`, { type: 'basic', iconUrl: 'icon.svg', title: 'Meme → GMGN', message: `${result.chain.toUpperCase()} 地址已定位` }).catch(() => {});
+  }
   await postEvent('redirect', { chain: result.chain, address: result.address });
   return { url, reused: Boolean(target?.id) };
 }
@@ -68,6 +72,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return sendResponse({ matched: true, ...(await openGmgn(result)) });
     }
     if (message.type === 'set-chain') { await chrome.storage.local.set({ chainMode: normalizeChain(message.chain) }); return sendResponse({ chainMode: normalizeChain(message.chain) }); }
+    if (message.type === 'set-setting' && ['reuseTab', 'notifications'].includes(message.key)) { await chrome.storage.local.set({ [message.key]: Boolean(message.value) }); return sendResponse({ [message.key]: Boolean(message.value) }); }
     if (message.type === 'open-address') { const result = parseClipboard(message.text, message.chain || 'bsc'); if (!result) return sendResponse({ matched: false }); return sendResponse({ matched: true, ...(await openGmgn(result)) }); }
   })().catch(error => sendResponse({ error: error.message }));
   return true;

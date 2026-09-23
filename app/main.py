@@ -1,16 +1,18 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import secrets
 import sqlite3
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -130,6 +132,21 @@ def index() -> FileResponse:
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
     return {"status": "ok", "service": "meme"}
+
+
+@app.get("/download/meme-clipboard-extension.zip")
+def download_extension() -> Response:
+    """Build a clean extension archive without including the local database."""
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+        for path in sorted((ROOT / "extension").rglob("*")):
+            if path.is_file() and path.name not in {".DS_Store"}:
+                bundle.write(path, Path("meme-clipboard-extension") / path.relative_to(ROOT / "extension"))
+    return Response(
+        content=archive.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="meme-clipboard-extension.zip"'},
+    )
 
 
 @app.get("/api/admin/overview")

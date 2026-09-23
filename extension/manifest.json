@@ -6,5 +6,6 @@
   "permissions": ["storage", "tabs", "windows", "notifications", "offscreen", "clipboardRead"],
   "host_permissions": ["https://meme.dmechai.com/*", "https://gmgn.ai/*", "https://www.gmgn.ai/*"],
   "background": { "service_worker": "background.js", "type": "module" },
-  "action": { "default_title": "Meme Clipboard → GMGN", "default_popup": "popup.html" }
+  "icons": { "128": "icon.svg" },
+  "action": { "default_title": "Meme Clipboard → GMGN", "default_popup": "popup.html", "default_icon": { "128": "icon.svg" } }
 }
