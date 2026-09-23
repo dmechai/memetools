@@ -11,6 +11,8 @@ curl -fsS http://127.0.0.1:8788/healthz
 
 生产容器仅监听 `127.0.0.1:8788`，数据保存在 Compose 卷 `meme-data`。后台页面由统一 Nginx 通过 OPC/Cloudflare Access 保护；插件的 `/api/extension/*` 端点使用一次性采集码和会话令牌，不绕过后台数据安全。
 
+部署 Cloudflare Access 时，需要给 `meme.dmechai.com/api/extension/*` 增加一个只允许该路径的 Bypass/公开策略，让插件在没有 Access 页面 Cookie 时到达 Nginx；安全性由高熵一次性采集码、随机会话令牌和可撤销连接承担。若组织策略不允许公开路径，应改用 Cloudflare Access Service Token，并在插件请求中注入对应的受保护凭据，不能只依赖 Nginx。
+
 ## 设计边界
 
 - 只生成研究跳转，不执行交易、签名、跟单或自动发布。
