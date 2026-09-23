@@ -11,9 +11,10 @@
       <header class="topbar"><div class="brand"><span class="mark">M</span><div><strong>MEME CLIPBOARD</strong><small>快速定位 GMGN 代币页</small></div></div><span id="state-dot" class="dot" title="监听状态"></span></header>
       <section id="bind-view" class="bind-view">
         <div class="section-kicker">FIRST CONNECTION</div><h1>绑定一个采集连接</h1><p class="hint">从后台复制一次性采集码。绑定后，插件会在本地识别地址。</p>
-        <label for="code">采集码</label><input id="code" autocomplete="off" placeholder="M-xxxxxxxxxxxxxxxxxxxx"><button id="bind" class="primary" type="button"><span>绑定插件</span><b>↗</b></button><p id="bind-error" class="error" role="alert"></p>
+        <label for="code">采集码</label><input id="code" autocomplete="off" placeholder="M-xxxxxxxxxxxxxxxxxxxx"><button id="bind" class="primary" type="button"><span>绑定插件</span><b>↗</b></button><p id="bind-error" class="error" role="alert"></p><p class="version-line">Meme Clipboard v0.1.2 · 连接地址：meme.dmechai.com</p>
       </section>
       <section id="main-view" hidden>
+        <div id="bind-success" class="bind-success" role="status" hidden><span>✓</span><div><strong>绑定成功</strong><small>这个浏览器实例已经连接到后台</small></div></div>
         <div class="connected"><div><div class="section-kicker">CONNECTION READY</div><strong id="collector-label">浏览器插件</strong></div><button id="unbind" class="link-button" type="button">清除连接</button></div>
         <div class="section-label"><span>识别偏好</span><span>本地保存</span></div>
         <div class="setting-card"><label for="chain">默认链 <small>复制文本含链名时会优先使用提示</small></label><select id="chain"><option value="auto">自动 · 链名优先</option><option value="bsc">BSC</option><option value="base">Base</option><option value="robinhood">Robinhood</option></select></div>

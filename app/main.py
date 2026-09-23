@@ -145,7 +145,11 @@ def download_extension() -> Response:
     return Response(
         content=archive.getvalue(),
         media_type="application/zip",
-        headers={"Content-Disposition": 'attachment; filename="meme-clipboard-extension.zip"'},
+        headers={
+            "Content-Disposition": 'attachment; filename="meme-clipboard-extension.zip"',
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            "Pragma": "no-cache",
+        },
     )
 
 

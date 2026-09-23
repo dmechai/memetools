@@ -28,6 +28,8 @@ $('#bind').addEventListener('click', async () => {
     if (!response.ok) throw new Error(result.detail || '绑定失败');
     await chrome.storage.local.set({ collectorToken: result.session_token, collectorLabel: result.label, enabled: false, chainMode: 'auto', reuseTab: true, notifications: true, lastError: '' });
     render(await send({ type: 'get-state' }));
+    $('#bind-success').hidden = false;
+    $('#status').textContent = '绑定成功。现在可以选择默认链并开启监听。';
   } catch (error) { $('#bind-error').textContent = error.message; } finally { $('#bind').disabled = false; }
 });
 
