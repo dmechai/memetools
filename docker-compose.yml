@@ -1,0 +1,21 @@
+name: meme
+services:
+  meme:
+    build: .
+    restart: unless-stopped
+    environment:
+      MEME_DATA_DIR: /app/data
+    ports:
+      - "127.0.0.1:${MEME_PORT:-8788}:8000"
+    volumes:
+      - meme-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 20s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+    mem_limit: 256m
+    cpus: 0.50
+volumes:
+  meme-data:
