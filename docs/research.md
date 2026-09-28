@@ -16,7 +16,7 @@ GMGN 对外定位为多链 meme 交易终端，公开站点与教程强调代币
 
 ## 浏览器权限与隐私
 
-Chrome Extensions 的 Clipboard API 需要 `clipboardRead` 权限，并受用户手势与扩展上下文约束；Manifest V3 的 Offscreen API 可以提供隐藏文档承载 DOM/Clipboard 能力，但仍应在用户明确开启后使用。插件不把原始剪贴板文本发送后台，只上报成功定位的链与地址、监听状态和匿名连接 ID。采集码是一次性绑定凭据，后台只保存 SHA-256 摘要；绑定后插件使用随机会话令牌。
+Chrome Extensions 需要 `clipboardRead` 权限。隐藏 Offscreen 页面没有前台焦点，`navigator.clipboard.readText()` 可能被拒绝；v0.1.4 使用扩展权限允许的 DOM 粘贴读取，再以 Clipboard API 作为回退，仅在用户明确开启后运行。网页复制事件无法覆盖 `navigator.clipboard.writeText()` 按钮或桌面应用，因此不能替代系统剪贴板轮询。插件不把原始剪贴板文本发送后台，只上报成功定位的链与地址、监听状态和匿名连接 ID。采集码是一次性绑定凭据，后台只保存 SHA-256 摘要；绑定后插件使用随机会话令牌。
 
 ## 公开来源
 

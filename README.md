@@ -23,3 +23,9 @@ curl -fsS http://127.0.0.1:8788/healthz
 - 采集码只可绑定一次，后台只存哈希；撤销后会话立即失效。
 
 研究依据与公开来源见 [`docs/research.md`](docs/research.md)，插件安装说明见 [`extension/README.md`](extension/README.md)。
+
+## 插件验证与发布
+
+剪贴板修复必须运行 [`tests/README.md`](tests/README.md) 中的真实浏览器测试，不能只根据语法检查或模拟消息判断可用。系统剪贴板、网页复制按钮、弹窗关闭、暂停恢复和重载均在测试范围内。
+
+修改网页或插件后执行 `docker compose up -d --build` 才会更新线上容器。发布后下载线上 ZIP，核对 manifest 版本及扩展文件与本地一致；更新插件需覆盖原加载目录并在扩展管理页重新加载。v0.1.4 开始保留绑定和设置，弹窗显示最近一次成功读取时间。

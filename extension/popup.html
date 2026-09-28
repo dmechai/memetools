@@ -11,7 +11,7 @@
       <header class="topbar"><div class="brand"><span class="mark">M</span><div><strong>MEME CLIPBOARD</strong><small>快速定位 GMGN 代币页</small></div></div><span id="state-dot" class="dot" title="监听状态"></span></header>
       <section id="bind-view" class="bind-view">
         <div class="section-kicker">FIRST CONNECTION</div><h1>绑定一个采集连接</h1><p class="hint">从后台复制一次性采集码。绑定后，插件会在本地识别地址。</p>
-        <label for="code">采集码</label><input id="code" autocomplete="off" placeholder="M-xxxxxxxxxxxxxxxxxxxx"><button id="bind" class="primary" type="button"><span>绑定插件</span><b>↗</b></button><p id="bind-error" class="error" role="alert"></p><p class="version-line">Meme Clipboard v0.1.2 · 连接地址：meme.dmechai.com</p>
+        <label for="code">采集码</label><input id="code" autocomplete="off" placeholder="M-xxxxxxxxxxxxxxxxxxxx"><button id="bind" class="primary" type="button"><span>绑定插件</span><b>↗</b></button><p id="bind-error" class="error" role="alert"></p><p class="version-line">Meme Clipboard v0.1.4 · 连接地址：meme.dmechai.com</p>
       </section>
       <section id="main-view" hidden>
         <div id="bind-success" class="bind-success" role="status" hidden><span>✓</span><div><strong>绑定成功</strong><small>这个浏览器实例已经连接到后台</small></div></div>
@@ -23,10 +23,10 @@
           <label class="setting-row" for="notifications"><span class="setting-icon">·</span><span><strong>桌面定位通知</strong><small>成功识别后显示一条轻量通知</small></span><input id="notifications" type="checkbox"><i class="switch"></i></label>
         </div>
         <button id="toggle" class="listen-button" type="button"><span class="toggle-track"><i></i></span><span><strong id="toggle-label">开启剪贴板监听</strong><small id="toggle-help">点击后允许插件读取你复制的内容</small></span><b class="toggle-arrow">→</b></button>
-        <div class="last-box"><span>最近定位</span><code id="last-opened">尚无记录</code></div>
+        <p id="read-status" class="status" role="status">读取状态：已暂停</p><div class="last-box"><span>最近定位</span><code id="last-opened">尚无记录</code></div>
         <button id="manual" class="secondary" type="button">手动粘贴并定位</button><p id="status" class="status" role="status"></p>
       </section>
-      <footer><a href="https://meme.dmechai.com" target="_blank" rel="noreferrer">打开后台</a><span>本地识别 · 不上传剪贴板</span></footer>
+      <footer><a href="https://meme.dmechai.com" target="_blank" rel="noreferrer">打开后台</a><span><b id="version">v0.1.4</b> · 本地识别</span></footer>
     </main>
     <script src="popup.js"></script>
   </body>
