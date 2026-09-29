@@ -155,7 +155,7 @@ async function openGmgn(result) {
     await chrome.tabs.update(target.id, { url, active: true });
     await chrome.windows.update(target.windowId, { focused: true });
   } else await chrome.windows.create({ url, focused: true, type: 'normal' });
-  await chrome.storage.local.set({ lastClipboard: result.address, lastOpened: url, lastObserved: url, lastResolution: result.resolution || '' });
+  await chrome.storage.local.set({ lastClipboard: result.address, lastOpened: url, lastObserved: url, lastResolution: result.resolution || '', clipboardStatus: 'ready' });
   if (current.notifications && chrome.notifications) chrome.notifications.create(`meme-${Date.now()}`, { type: 'basic', iconUrl: 'icon.png', title: 'Meme Toolkit', message: `${result.chain.toUpperCase()} 地址已定位` }).catch(() => {});
   return { url, reused: Boolean(target?.id) };
 }
