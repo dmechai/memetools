@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Meme Toolkit",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "可扩展的浏览器工具箱：启用后读取剪贴板并定位 GMGN。",
   "permissions": ["storage", "tabs", "windows", "notifications", "offscreen", "clipboardRead"],
   "host_permissions": ["<all_urls>"],

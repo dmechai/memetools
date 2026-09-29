@@ -1,4 +1,4 @@
-const version = '0.2.0';
+const version = '0.2.1';
 const download = `/download/meme-clipboard-extension.zip?v=${version}`;
 const link = document.querySelector('.download-button');
 const inline = document.querySelector('.inline-download');

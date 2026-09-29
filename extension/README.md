@@ -1,6 +1,6 @@
 # Meme Toolkit
 
-Chrome/Edge Manifest V3 浏览器工具箱，当前版本 **0.2.0**。插件没有采集码、登录和后台连接；点击“开启读取”后在本地读取剪贴板中的 CA，并自动定位到 GMGN。
+Chrome/Edge Manifest V3 浏览器工具箱，当前版本 **0.2.1**。插件没有采集码、登录和后台连接；点击“开启读取”后在本地读取剪贴板中的 CA，并按公开流动性自动定位到正确链的 GMGN。
 
 ## 安装
 
@@ -19,4 +19,4 @@ Chrome/Edge Manifest V3 浏览器工具箱，当前版本 **0.2.0**。插件没�
 
 ## 地址规则
 
-Solana 使用 32–44 位 Base58 地址；BSC、Base、Robinhood 使用 40 位十六进制 EVM 地址。EVM 地址未带链名时按 BSC 处理。支持直接复制 GMGN 代币 URL。
+Solana 使用 32–44 位 Base58 地址；BSC、Base、Ethereum、Robinhood 使用 40 位十六进制 EVM 地址。EVM 地址未带链名时会查询公开池并选择有流动性的链，查询失败时回退 BSC。支持直接复制 GMGN 代币 URL。

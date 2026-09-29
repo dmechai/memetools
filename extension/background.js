@@ -8,6 +8,7 @@ const DEFAULTS = {
   lastError: '',
   lastReadAt: 0,
   clipboardStatus: 'idle',
+  lastResolution: '',
   lastObserved: '',
 };
 let creatingOffscreen;
@@ -74,20 +75,77 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 chrome.runtime.onStartup.addListener(() => { restoreListening().catch(() => {}); });
 
-function normalizeChain(chain) { return ['auto', 'sol', 'bsc', 'base', 'robinhood'].includes(String(chain).toLowerCase()) ? String(chain).toLowerCase() : 'auto'; }
+function normalizeChain(chain) {
+  const value = String(chain || '').toLowerCase();
+  if (value === 'ethereum') return 'eth';
+  return ['auto', 'sol', 'bsc', 'base', 'eth', 'robinhood'].includes(value) ? value : 'auto';
+}
 function parseClipboard(text, chainMode) {
   const normalized = String(text || '').trim();
-  const gmgn = normalized.match(/https?:\/\/(?:www\.)?gmgn\.ai\/(sol|bsc|base|robinhood)\/token\/([1-9A-HJ-NP-Za-km-z]{32,44}|0x[a-fA-F0-9]{40})(?=[\s/?#]|$)/i);
+  const gmgn = normalized.match(/https?:\/\/(?:www\.)?gmgn\.ai\/(sol|bsc|base|eth|ethereum|robinhood)\/token\/([1-9A-HJ-NP-Za-km-z]{32,44}|0x[a-fA-F0-9]{40})(?=[\s/?#]|$)/i);
   if (gmgn) return { chain: normalizeChain(gmgn[1]), address: gmgn[2] };
   const evm = normalized.match(/(?<![A-Za-z0-9])0x[a-fA-F0-9]{40}(?![A-Za-z0-9])/);
   const sol = normalized.match(/(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/);
   const lower = normalized.toLowerCase();
-  const hinted = lower.includes('binance') || /\bbsc\b/.test(lower) ? 'bsc' : /\bbase\b/.test(lower) ? 'base' : lower.includes('robinhood') || /\brhood\b/.test(lower) ? 'robinhood' : null;
+  const hinted = lower.includes('binance') || /\bbsc\b/.test(lower) ? 'bsc' : /\bbase\b/.test(lower) ? 'base' : lower.includes('ethereum') || /\beth\b/.test(lower) ? 'eth' : lower.includes('robinhood') || /\brhood\b/.test(lower) ? 'robinhood' : null;
   if (sol && !evm) return { chain: 'sol', address: sol[0] };
-  if (evm) return { chain: hinted || (['bsc', 'base', 'robinhood'].includes(chainMode) ? chainMode : 'bsc'), address: evm[0] };
+  if (evm) return { chain: hinted || (['bsc', 'base', 'eth', 'robinhood'].includes(chainMode) ? chainMode : 'bsc'), address: evm[0], autoDetect: !hinted && chainMode === 'auto' };
   return null;
 }
 function gmgnUrl(result) { return `https://gmgn.ai/${result.chain}/token/${encodeURIComponent(result.address)}`; }
+function numeric(value) { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : 0; }
+function poolScore(pool, chain) {
+  const attributes = pool?.attributes || pool || {};
+  const volume = attributes.volume_usd;
+  return {
+    chain,
+    liquidity: numeric(attributes.reserve_in_usd ?? attributes.liquidity?.usd ?? attributes.liquidity_usd),
+    volume: numeric(typeof volume === 'object' ? volume?.h24 : volume ?? attributes.volume24h),
+  };
+}
+function resolutionCandidates(payload, address = '') {
+  const data = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.pairs) ? payload.pairs : Array.isArray(payload) ? payload : [];
+  const candidates = [];
+  const target = String(address).toLowerCase();
+  for (const item of data) {
+    const relationships = item?.relationships || {};
+    const relationshipIds = [relationships.base_token?.data?.id, relationships.quote_token?.data?.id].filter(Boolean).map(value => String(value).toLowerCase());
+    const tokenAddresses = [item?.baseToken?.address, item?.quoteToken?.address].filter(Boolean).map(value => String(value).toLowerCase());
+    if (target && (relationshipIds.length || tokenAddresses.length) && !relationshipIds.some(value => value.endsWith(`_${target}`) || value === target) && !tokenAddresses.includes(target)) continue;
+    const rawChain = item?.attributes?.network_id || item?.chainId || String(item?.id || '').split('_')[0];
+    const chain = normalizeChain(rawChain);
+    if (!['bsc', 'base', 'eth', 'robinhood'].includes(chain)) continue;
+    const scored = poolScore(item, chain);
+    if (scored.liquidity > 0) candidates.push(scored);
+  }
+  return candidates;
+}
+async function fetchJson(url, timeout = 2200) {
+  if (typeof fetch !== 'function') throw new Error('行情查询不可用');
+  let timer;
+  try {
+    const response = await Promise.race([
+      fetch(url, { headers: { Accept: 'application/json' } }),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('行情查询超时')), timeout); }),
+    ]);
+    if (!response.ok) throw new Error(`行情查询失败（${response.status}）`);
+    return response.json();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+async function resolveEvmChain(address) {
+  const encoded = encodeURIComponent(address);
+  const urls = [
+    `https://api.geckoterminal.com/api/v2/search/pools?query=${encoded}`,
+    `https://api.dexscreener.com/latest/dex/tokens/${encoded}`,
+  ];
+  const responses = await Promise.allSettled(urls.map(url => fetchJson(url)));
+  const candidates = responses.flatMap(result => result.status === 'fulfilled' ? resolutionCandidates(result.value, address) : []);
+  candidates.sort((a, b) => b.liquidity - a.liquidity || b.volume - a.volume);
+  const selected = candidates[0];
+  return selected ? { chain: selected.chain, source: '公开流动性数据', liquidity: selected.liquidity } : { chain: 'bsc', source: '无可用池，回退 BSC', liquidity: 0 };
+}
 async function openGmgn(result) {
   const url = gmgnUrl(result);
   const current = await state();
@@ -97,7 +155,7 @@ async function openGmgn(result) {
     await chrome.tabs.update(target.id, { url, active: true });
     await chrome.windows.update(target.windowId, { focused: true });
   } else await chrome.windows.create({ url, focused: true, type: 'normal' });
-  await chrome.storage.local.set({ lastClipboard: result.address, lastOpened: url, lastObserved: url });
+  await chrome.storage.local.set({ lastClipboard: result.address, lastOpened: url, lastObserved: url, lastResolution: result.resolution || '' });
   if (current.notifications && chrome.notifications) chrome.notifications.create(`meme-${Date.now()}`, { type: 'basic', iconUrl: 'icon.png', title: 'Meme Toolkit', message: `${result.chain.toUpperCase()} 地址已定位` }).catch(() => {});
   return { url, reused: Boolean(target?.id) };
 }
@@ -110,8 +168,16 @@ async function handleClipboard(message) {
     await chrome.storage.local.set({ lastObserved: '' });
     return { matched: false };
   }
-  if (gmgnUrl(result) === current.lastObserved) return { matched: false, duplicate: true };
-  try { return { matched: true, ...(await openGmgn(result)) }; }
+  try {
+    if (result.autoDetect) {
+      await chrome.storage.local.set({ clipboardStatus: 'resolving', lastResolution: '正在检测有流动性的链…' });
+      const resolved = await resolveEvmChain(result.address);
+      result.chain = resolved.chain;
+      result.resolution = `${resolved.source}${resolved.liquidity ? `（$${Math.round(resolved.liquidity).toLocaleString()} 流动性）` : ''}`;
+    }
+    if (gmgnUrl(result) === current.lastObserved) return { matched: false, duplicate: true };
+    return { matched: true, ...(await openGmgn(result)) };
+  }
   catch (error) {
     await chrome.storage.local.set({ lastError: `已读到 CA，但打开 GMGN 失败：${error.message}` });
     throw error;
@@ -145,7 +211,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     if (message.type === 'set-chain') { const chainMode = normalizeChain(message.chain); await chrome.storage.local.set({ chainMode }); return { chainMode }; }
     if (message.type === 'set-setting' && ['reuseTab', 'notifications'].includes(message.key)) { await chrome.storage.local.set({ [message.key]: Boolean(message.value) }); return { [message.key]: Boolean(message.value) }; }
-    if (message.type === 'open-address') { const result = parseClipboard(message.text, (await state()).chainMode); return result ? { matched: true, ...(await openGmgn(result)) } : { matched: false }; }
+    if (message.type === 'open-address') {
+      const result = parseClipboard(message.text, (await state()).chainMode);
+      if (!result) return { matched: false };
+      if (result.autoDetect) {
+        const resolved = await resolveEvmChain(result.address);
+        result.chain = resolved.chain;
+        result.resolution = `${resolved.source}${resolved.liquidity ? `（$${Math.round(resolved.liquidity).toLocaleString()} 流动性）` : ''}`;
+      }
+      return { matched: true, ...(await openGmgn(result)) };
+    }
   })().then(sendResponse, error => sendResponse({ error: error.message }));
   return true;
 });
