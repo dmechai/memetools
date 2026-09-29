@@ -1,47 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Meme Clipboard → GMGN",
-  "version": "0.1.4",
-  "description": "在你主动开启监听后识别剪贴板中的代币合约地址，并定位到 GMGN。",
-  "permissions": [
-    "storage",
-    "tabs",
-    "windows",
-    "notifications",
-    "offscreen",
-    "clipboardRead"
-  ],
-  "host_permissions": [
-    "<all_urls>",
-    "https://meme.dmechai.com/*",
-    "https://gmgn.ai/*",
-    "https://www.gmgn.ai/*"
-  ],
-  "content_scripts": [
-    {
-      "matches": [
-        "<all_urls>"
-      ],
-      "js": [
-        "content.js"
-      ],
-      "run_at": "document_start",
-      "all_frames": true
-    }
-  ],
-  "background": {
-    "service_worker": "background.js",
-    "type": "module"
-  },
-  "icons": {
-    "128": "icon.png"
-  },
-  "action": {
-    "default_title": "Meme Clipboard → GMGN",
-    "default_popup": "popup.html",
-    "default_icon": {
-      "128": "icon.png"
-    }
-  },
+  "name": "Meme Toolkit",
+  "version": "0.2.0",
+  "description": "可扩展的浏览器工具箱：启用后读取剪贴板并定位 GMGN。",
+  "permissions": ["storage", "tabs", "windows", "notifications", "offscreen", "clipboardRead"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_start", "all_frames": true }],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "icons": { "128": "icon.png" },
+  "action": { "default_title": "Meme Toolkit", "default_popup": "popup.html", "default_icon": { "128": "icon.png" } },
   "minimum_chrome_version": "109"
 }
