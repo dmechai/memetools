@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 
-app = FastAPI(title="Meme Toolkit", version="0.2.1", docs_url=None, redoc_url=None)
+app = FastAPI(title="Meme Toolkit", version="0.2.6", docs_url=None, redoc_url=None)
 app.mount("/assets", StaticFiles(directory=WEB), name="assets")
 
 
